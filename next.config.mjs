@@ -5,6 +5,10 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/cards/*/print-package": ["./assets/print-package/**/*", "./public/signature-icons/*.png", "./public/brands/*"],
     "/api/stamps/export": ["./assets/print-package/*.ttf"],
+    "/api/qr-codes/*/export": ["./assets/print-package/*.ttf"],
+    "/view/*/opengraph-image*": ["./assets/print-package/*.ttf"],
+    "/c/*/opengraph-image*": ["./assets/print-package/*.ttf"],
+    "/g/*/opengraph-image*": ["./assets/print-package/*.ttf"],
   },
   async headers() {
     return [{source:"/:path*",headers:[
