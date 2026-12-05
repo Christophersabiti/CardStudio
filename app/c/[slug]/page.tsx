@@ -7,6 +7,7 @@ import CardPreview from "@/components/CardPreview";
 import CardActions from "@/components/CardActions";
 import { getCardBySlug, incrementViews } from "@/lib/cards";
 import { activeBrand } from "@/lib/brand";
+import { cardShareName, shareMetadata } from "@/lib/share";
 import { buildVcard, contactFileBase } from "@/lib/vcard";
 import { qrDataUrl } from "@/lib/qr";
 
@@ -20,12 +21,11 @@ export async function generateMetadata({
   const card = await getCardBySlug((await params).slug).catch(() => null);
   if (!card) return { title: "Card not found" };
   const d = card.data;
-  const name = `${d.firstName} ${d.lastName}`.trim() || d.organization || "Digital business card";
-  return {
-    robots: { index: false, follow: false },
-    title: `${name} · ${activeBrand.name}`,
-    description: d.title || d.tagline || undefined,
-  };
+  return shareMetadata({
+    title: cardShareName(d),
+    description: [d.title, d.organization].filter(Boolean).join(" · ") || d.tagline,
+    path: `/c/${card.slug}`,
+  });
 }
 
 export default async function PublicCardPage({ params }: { params: Promise<{ slug: string }> }) {

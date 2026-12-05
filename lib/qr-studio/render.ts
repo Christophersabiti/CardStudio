@@ -1,18 +1,7 @@
 import QRCode from "qrcode";
 import sharp from "sharp";
 import jsQR from "jsqr";
-const xml = (s: string) =>
-  s.replace(
-    /[<>&"']/g,
-    (c) =>
-      ({
-        "<": "&lt;",
-        ">": "&gt;",
-        "&": "&amp;",
-        '"': "&quot;",
-        "'": "&apos;",
-      })[c]!,
-  );
+import { loadOutlineFonts, textPath, wrapText } from "@/lib/outline-text";
 export async function renderQr({
   url,
   color,
@@ -69,29 +58,15 @@ export async function renderQr({
     throw Error(
       "This QR design could not be verified. Remove the logo and try again.",
     );
-  const wrap = (s: string, max: number) => {
-    const words = s.split(/\s+/),
-      out: string[] = [];
-    let line = "";
-    for (const word of words) {
-      for (let i = 0; i < word.length; i += max) {
-        const part = word.slice(i, i + max);
-        if ((line + " " + part).trim().length > max) {
-          out.push(line);
-          line = "";
-        }
-        line = (line + " " + part).trim();
-      }
-    }
-    if (line) out.push(line);
-    return out;
-  };
-  const titles = wrap(title, Math.max(12, Math.floor((size - 48) / 26))),
-    captions = wrap(caption, Math.max(16, Math.floor((size - 48) / 20))),
-    top = card ? 40 + titles.length * 32 : 0,
-    bottom = card ? 40 + captions.length * 24 : 0;
-  const svg = card
-    ? `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size + top + bottom}" viewBox="0 0 ${size} ${size + top + bottom}"><rect width="100%" height="100%" fill="#fff"/>${titles.map((l, i) => `<text x="${size / 2}" y="${36 + i * 32}" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#202520">${xml(l)}</text>`).join("")}<g transform="translate(0 ${top})">${code}</g>${captions.map((l, i) => `<text x="${size / 2}" y="${top + size + 24 + i * 24}" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" fill="#202520">${xml(l)}</text>`).join("")}</svg>`
-    : plain;
+  let svg = plain;
+  if (card) {
+    const { regular, bold } = await loadOutlineFonts();
+    const maxWidth = size - 48;
+    const titles = title.trim() ? wrapText(bold, title, 26, maxWidth, 3) : [],
+      captions = caption.trim() ? wrapText(regular, caption, 20, maxWidth, 3) : [],
+      top = 40 + titles.length * 32,
+      bottom = 40 + captions.length * 24;
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size + top + bottom}" viewBox="0 0 ${size} ${size + top + bottom}"><rect width="100%" height="100%" fill="#fff"/>${titles.map((l, i) => textPath(bold, l, { x: size / 2, y: 36 + i * 32, size: 26, fill: "#202520", anchor: "middle" })).join("")}<g transform="translate(0 ${top})">${code}</g>${captions.map((l, i) => textPath(regular, l, { x: size / 2, y: top + size + 24 + i * 24, size: 20, fill: "#202520", anchor: "middle" })).join("")}</svg>`;
+  }
   return { svg, png: await sharp(Buffer.from(svg)).png().toBuffer() };
 }

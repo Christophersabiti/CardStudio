@@ -6,6 +6,7 @@ import SiteHeader from "@/components/nav/SiteHeader";
 import GroupPreview from "@/components/GroupPreview";
 import GroupActions from "@/components/GroupActions";
 import { getGroupBySlug, incrementGroupViews } from "@/lib/groups";
+import { groupShareDescription, shareMetadata } from "@/lib/share";
 import { activeBrand } from "@/lib/brand";
 import { buildGroupVcard, groupFileBase } from "@/lib/vcard";
 import { qrDataUrl } from "@/lib/qr";
@@ -19,11 +20,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const group = await getGroupBySlug((await params).slug).catch(() => null);
   if (!group) return { title: "Group not found" };
-  return {
-    robots: { index: false, follow: false },
-    title: `${group.data.name} · ${activeBrand.name}`,
-    description: `${group.data.members.length} contacts · ${activeBrand.name}`,
-  };
+  return shareMetadata({
+    title: group.data.name || group.data.organization || "Team contacts",
+    description: groupShareDescription(group.data),
+    path: `/g/${group.slug}`,
+  });
 }
 
 export default async function PublicGroupPage({ params }: { params: Promise<{ slug: string }> }) {

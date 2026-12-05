@@ -3,7 +3,7 @@ import { publicOwnerActive } from "./public-access";
 import { createAdminClient } from "./supabase/server";
 import type { CardRecord, GroupRecord, RecordKind } from "./types";
 
-type Published<R extends CardRecord | GroupRecord> = Pick<R, "id" | "slug" | "data" | "created_at" | "view_count">;
+type Published<R extends CardRecord | GroupRecord> = Pick<R, "id" | "slug" | "data" | "created_at" | "view_count" | "owner_id">;
 
 /** Public pages read only the published snapshot of a live record with an active owner. */
 export async function getPublishedBySlug<R extends CardRecord | GroupRecord>(kind: RecordKind, slug: string): Promise<Published<R> | null> {
@@ -17,7 +17,7 @@ export async function getPublishedBySlug<R extends CardRecord | GroupRecord>(kin
 
   if (error) throw new Error(error.message);
   if (!data || !(await publicOwnerActive(data.owner_id))) return null;
-  return { id: data.id, slug: data.slug, data: data.published_data, created_at: data.created_at, view_count: data.view_count } as Published<R>;
+  return { id: data.id, slug: data.slug, owner_id: data.owner_id, data: data.published_data, created_at: data.created_at, view_count: data.view_count } as Published<R>;
 }
 
 /** Best-effort view counter. Never throws into the render path. */

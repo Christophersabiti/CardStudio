@@ -1,6 +1,5 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import fontkit from "@pdf-lib/fontkit";
+import type fontkit from "@pdf-lib/fontkit";
+import { loadOutlineFonts } from "@/lib/outline-text";
 
 // Server PNG export runs where no system fonts exist (e.g. Vercel), so SVG
 // <text> would rasterize as empty boxes. Text is outlined with the bundled
@@ -18,13 +17,7 @@ export type StampItem = {
 export type StampShape = "Circle" | "Oval" | "Rectangle" | "Square" | "Triangle" | "Shield" | "Hexagon" | "Octagon";
 export type StampSvgDesign = { shape: StampShape; color: string; border: number; borderStyle: string; aging: number; items: StampItem[] };
 
-const fontFile = (name: string) => path.join(process.cwd(), "assets", "print-package", name);
-let fonts: Promise<{ regular: Font; bold: Font }> | undefined;
-export function loadStampFonts() {
-  return fonts ||= Promise.all([readFile(fontFile("NotoSans-Regular.ttf")), readFile(fontFile("NotoSans-Bold.ttf"))])
-    .then(([a, b]) => ({ regular: fontkit.create(a), bold: fontkit.create(b) }))
-    .catch(error => { fonts = undefined; throw error; });
-}
+export const loadStampFonts = loadOutlineFonts;
 
 const n = (v: number) => Number(v.toFixed(2));
 const shape = (name: StampShape, i: number) => {
