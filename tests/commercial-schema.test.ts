@@ -346,3 +346,20 @@ test("cancelled upload capacity remains reserved until token expiry",async()=>{
  assert.equal((await db.query<{value:number}>("select value from usage_counters where owner_id=$1 and metric='storage_bytes'",[account])).rows[0].value,0);
  assert.equal((await db.query<{file_size_limit:number}>("select file_size_limit from storage.buckets where id='qr-upload-1'")).rows[0].file_size_limit,1000000);
 });
+test("admin plan edits keep the plan's features, and restore ones lost by earlier edits", async () => {
+  const body = (name: string) => JSON.stringify({ code: "basic", name, enabled: true, active_cards: 6, active_groups: 5, active_qr_codes: 20,
+    monthly_cards: 25, monthly_qr_codes: 100, storage_bytes: 50000000, monthly_stamps: 25, currency: "UGX", currency_exponent: 0,
+    interval: "month", amount_minor: 20000, effective_at: "" });
+  const latest = async () => (await db.query<{ features: Record<string, unknown> }>(
+    "select features from plans where code='basic' order by version desc limit 1")).rows[0].features;
+  await db.query("select admin_commercial_update($1,'plan',null,$2::jsonb)", [admin, body("Basic")]);
+  const kept = await latest();
+  assert.equal(kept.qr_logo, true);
+  assert.equal(kept.custom_colors, true);
+  assert.equal(kept.qr_svg, true);
+  assert.equal(kept.analytics, "totals");
+  // A version emptied by the old behaviour regains the last non-empty features.
+  await db.query("insert into plans(code,version,name,enabled,active_cards,active_groups,active_qr_codes,monthly_cards,monthly_qr_codes,storage_bytes,features) select 'basic',max(version)+1,'Basic',false,1,1,1,1,1,1,'{}' from plans where code='basic'");
+  await db.query("select admin_commercial_update($1,'plan',null,$2::jsonb)", [admin, body("Basic again")]);
+  assert.deepEqual(await latest(), kept);
+});
